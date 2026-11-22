@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A workout for you · EasyHIIT</title>
+  <meta name="description" content="Someone shared an interval workout with you. Open it in EasyHIIT to save it and start.">
+  <meta property="og:title" content="A workout for you">
+  <meta property="og:description" content="Open it in EasyHIIT to save it and start.">
+  <meta property="og:image" content="https://martin-studna.github.io/easyhiit-site/assets/icon-512.png">
+  <meta name="apple-itunes-app" content="app-id=6831153443">
+  <link rel="icon" href="../assets/favicon.png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="stylesheet" href="../assets/site.css">
+  <style>
+    .hero .eyebrow { font: 800 13px/1 "Bricolage", -apple-system, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; color: var(--volt); margin: 0; }
+    .hero h1 { margin: 12px 0 8px; overflow-wrap: anywhere; }
+    .hero .total { font: 800 40px/1 "Bricolage", -apple-system, sans-serif; color: #fff; font-variant-numeric: tabular-nums; margin: 16px 0 4px; }
+    .moves { list-style: none; padding: 0; margin: 16px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+    .moves li { color: rgba(255, 255, 255, 0.85); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 999px; padding: 4px 12px; font-size: 14px; font-weight: 600; }
+    .actions { margin-top: 24px; }
+    .pill { margin-top: 0; }
+    .steps { counter-reset: step; list-style: none; padding: 0; margin: 0; }
+    .steps li { counter-increment: step; display: flex; gap: 12px; align-items: baseline; margin: 8px 0; }
+    .steps li::before { content: counter(step); font: 800 15px/28px "Bricolage", sans-serif; flex: 0 0 28px; height: 28px; text-align: center; border-radius: 50%; background: var(--ink); color: var(--canvas); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a class="brand" href="../"><img src="../assets/icon-512.png" alt="">EasyHIIT</a>
+    <a href="../support/">Support</a>
+    <a href="../privacy/">Privacy</a>
+  </nav>
+  <main>
+    <section class="hero">
+      <p class="eyebrow">Shared with you</p>
+      <h1 id="name">A workout for you</h1>
+      <p id="summary">Someone sent you an interval workout. Open it in EasyHIIT to save it and start.</p>
+      <p class="total" id="total" hidden></p>
+      <ul class="moves" id="moves" hidden></ul>
+      <p class="actions"><a class="pill" id="open" href="easyhiit://import">Open in EasyHIIT</a></p>
+    </section>
+    <div class="tile" style="margin-top: 12px">
+      <h3>Don't have EasyHIIT yet?</h3>
+      <ol class="steps">
+        <li><span>Get EasyHIIT, the interval timer for iPhone. Free, no account.</span></li>
+        <li><span>Come back to this page and tap <strong>Open in EasyHIIT</strong>.</span></li>
+        <li><span>Save the workout, and start it whenever you like.</span></li>
+      </ol>
+      <p><a class="pill" href="https://apps.apple.com/app/id6831153443">Get EasyHIIT on the App Store</a></p>
+    </div>
+  </main>
+  <footer>
+    © 2026 Martin Studna · <a href="../support/">Support</a> · <a href="../privacy/">Privacy Policy</a> ·
+    <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Terms of Use</a>
+  </footer>
+  <script>
+    // The workout is in the link's #fragment, which the browser never sends to any server. This page only
+    // reads it to show what was shared; nothing is stored, logged or tracked. The format is the app's
+    // SharedWorkout ("1." + base64url(raw DEFLATE(JSON))); keep the two in step.
+    (async function () {
+      const hash = location.hash.slice(1);
+      if (hash) document.getElementById("open").href = "easyhiit://import#" + hash;
+
+      const moveNames = {
+        "jumping-jacks": "Jumping Jacks", "step-jacks": "Step Jacks", "squats": "Squats",
+        "squat-jumps": "Squat Jumps", "lunges": "Lunges", "high-knees": "High Knees", "march": "March in Place",
+        "butt-kicks": "Butt Kicks", "mountain-climbers": "Mountain Climbers", "plank": "Plank",
+        "push-ups": "Push-ups", "knee-push-ups": "Knee Push-ups", "burpees": "Burpees",
+        "glute-bridge": "Glute Bridge", "crunches": "Crunches", "arm-circles": "Arm Circles", "skaters": "Skaters"
+      };
+      const num = (value, fallback, low, high) =>
+        Math.min(Math.max(Number.isInteger(value) ? value : fallback, low), high);
+      const clock = (seconds) => {
+        const h = Math.floor(seconds / 3600), m = Math.floor(seconds % 3600 / 60), s = seconds % 60;
+        const two = (n) => String(n).padStart(2, "0");
+        return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
+      };
+      const short = (seconds) => {
+        const h = Math.floor(seconds / 3600), m = Math.floor(seconds % 3600 / 60), s = seconds % 60;
+        if (h > 0) return m > 0 ? `${h}h ${m}m` : `${h}h`;
+        if (m === 0) return `${s}s`;
+        return s === 0 ? `${m}m` : `${m}m ${s}s`;
+      };
+      const range = (values) => {
+        const low = Math.min(...values), high = Math.max(...values);
+        return low === high ? short(low) : `${short(low)}–${short(high)}`;
+      };
+
+      try {
+        if (!hash.startsWith("1.") || hash.length > 8192) return;
+        let base64 = hash.slice(2).replace(/-/g, "+").replace(/_/g, "/");
+        base64 += "=".repeat((4 - base64.length % 4) % 4);
+        const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        const w = JSON.parse(await new Response(stream).text());
+        if (typeof w.n !== "string") return;
+
+        // The same rules as the app's Workout.intervals and summary.
+        const work = num(w.w, 20, 1, 3599), rest = num(w.r, 10, 0, 3599);
+        let plans = Array.isArray(w.cr)
+          ? w.cr.filter((p) => Array.isArray(p) && p.length > 0).slice(0, 99)
+              .map((p) => [num(p[0], 1, 1, 3599), num(p[1], 0, 0, 3599)])
+          : [];
+        if (plans.length === 0) plans = Array(num(w.k, 1, 1, 99)).fill([work, rest]);
+        const sets = num(w.s, 1, 1, 20), setRest = num(w.sr, 0, 0, 3599);
+        let total = num(w.p, 10, 0, 3599) + num(w.c, 0, 0, 3599);
+        for (let set = 1; set <= sets; set++) {
+          plans.forEach(([planWork, planRest], index) => {
+            total += planWork;
+            if (index < plans.length - 1) total += planRest;
+            else if (set < sets) total += setRest > 0 ? setRest : planRest;
+          });
+        }
+        const parts = [`${range(plans.map((p) => p[0]))} on`];
+        const rests = plans.map((p) => p[1]).filter((r) => r > 0);
+        if (rests.length > 0) parts.push(`${range(rests)} off`);
+        parts.push(sets > 1 ? `${plans.length} × ${sets}` : plans.length === 1 ? "1 round" : `${plans.length} rounds`);
+
+        const name = w.n.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 60) || "A workout for you";
+        // textContent only: a link can carry any text, and none of it may become markup.
+        document.getElementById("name").textContent = name;
+        document.getElementById("summary").textContent = parts.join(" · ");
+        const totalLine = document.getElementById("total");
+        totalLine.textContent = clock(total);
+        totalLine.hidden = false;
+        document.title = `${name} · EasyHIIT`;
+
+        const moves = (Array.isArray(w.x) ? w.x : [])
+          .map((id) => typeof id !== "string" ? null
+            : id.startsWith("custom:") ? id.slice(7).trim().slice(0, 40) || null
+            : moveNames[id] || null)
+          .filter(Boolean)
+          .slice(0, 50);
+        const list = document.getElementById("moves");
+        for (const move of moves) {
+          const item = document.createElement("li");
+          item.textContent = move;
+          list.appendChild(item);
+        }
+        list.hidden = moves.length === 0;
+      } catch (error) {
+        // An old browser or a cut-off link: the general text stays, and Open in EasyHIIT still works.
+      }
+    })();
+  </script>
+</body>
+</html>
